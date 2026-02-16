@@ -1,0 +1,271 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+ChevronRight,
+ChevronDown,
+Plus,
+Trash2,
+Play,
+CheckCircle,
+Settings,
+Clock,
+Dumbbell,
+ClipboardList
+} from 'lucide-react';
+
+// Pre-defined drill data
+const DRILL_LIBRARY = {
+"General Mobility": [
+{ id: 'm1', name: 'Arm Circles', description: 'Small and large circles to loosen shoulders.', duration: 30 },
+{ id: 'm2', name: 'Leg Swings', description: 'Lateral and linear swings for hip mobility.', duration: 30 },
+{ id: 'm3', name: 'Torso Twists', description: 'Control rotations to warm up the core.', duration: 30 },
+],
+"Shot Put Specific": [
+{ id: 's1', name: 'Wrist Flips', description: 'Flipping the shot upward using only fingers/wrist.', focus: 'Release' },
+{ id: 's2', name: 'Neck Press', description: 'Static holds or slight presses against the neck.', focus: 'Placement' },
+{ id: 's3', name: 'Power Throw Balances', description: 'Hold the power position for 3-5 seconds before throwing to check stability.', focus: 'Balance' },
+{ id: 's4', name: 'Stand Throws', description: 'Full power throws from a stationary power position.', focus: 'Finish' },
+{ id: 's5', name: 'Glide/Spin Step-ins', description: 'Working on the entry without the full throw.', focus: 'Entry' },
+],
+"Discus Specific": [
+{ id: 'd1', name: 'Bowling', description: 'Rolling the disc off the index finger on the ground.', focus: 'Release' },
+{ id: 'd2', name: 'Spinning Cone Drills', description: 'Practice the entry turn while keeping the arm back like a cone shape.', focus: 'Orbit' },
+{ id: 'd3', name: 'Sky Hooks', description: 'Tossing the disc high to check flight and spin.', focus: 'Release' },
+{ id: 'd4', name: 'Pivots / South Africans', description: 'Working the middle and finish of the throw.', focus: 'Rotation' },
+{ id: 'd5', name: 'Full Spin Dry Runs', description: 'Shadow throwing without the implement.', focus: 'Footwork' },
+]
+};
+
+const App = () => {
+const [activeTab, setActiveTab] = useState('library'); // 'library' or 'routine'
+const [currentRoutine, setCurrentRoutine] = useState([]);
+const [expandedCats, setExpandedCats] = useState(['General Mobility', 'Shot Put Specific', 'Discus Specific']);
+const [timerActive, setTimerActive] = useState(false);
+const [timeLeft, setTimeLeft] = useState(0);
+
+// Add drill to routine
+const addToRoutine = (drill) => {
+setCurrentRoutine(prev => [...prev, { ...drill, instanceId: Date.now() + Math.random(), completed: false }]);
+};
+
+// Remove drill from routine
+const removeFromRoutine = (instanceId) => {
+setCurrentRoutine(prev => prev.filter(d => d.instanceId !== instanceId));
+};
+
+// Toggle completion
+const toggleComplete = (instanceId) => {
+setCurrentRoutine(prev => prev.map(d =>
+d.instanceId === instanceId ? { ...d, completed: !d.completed } : d
+));
+};
+
+// Timer Logic
+useEffect(() => {
+let interval = null;
+if (timerActive && timeLeft > 0) {
+interval = setInterval(() => {
+setTimeLeft(t => t - 1);
+}, 1000);
+} else if (timeLeft === 0) {
+setTimerActive(false);
+clearInterval(interval);
+}
+return () => clearInterval(interval);
+}, [timerActive, timeLeft]);
+
+const startTimer = (seconds) => {
+setTimeLeft(seconds);
+setTimerActive(true);
+};
+
+const toggleCategory = (cat) => {
+setExpandedCats(prev =>
+prev.includes(cat) ? prev.filter(c => c !== cat) : [...prev, cat]
+);
+};
+
+return (
+<div className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-20">
+{/* Header */}
+<header className="bg-indigo-700 text-white p-6 shadow-lg">
+<div className="max-w-4xl mx-auto flex justify-between items-center">
+<div>
+<h1 className="text-2xl font-bold flex items-center gap-2">
+<Dumbbell className="w-8 h-8" />
+Throws Prep Pro
+</h1>
+<p className="text-indigo-100 text-sm">Shot Put & Discus Drill Organizer</p>
+</div>
+<div className="flex bg-indigo-800 rounded-lg p-1">
+<button
+onClick={() => setActiveTab('library')}
+className={`px-4 py-2 rounded-md transition-all ${activeTab === 'library' ? 'bg-white text-indigo-700 shadow' : 'text-indigo-200'}`}
+>
+Library
+</button>
+<button
+onClick={() => setActiveTab('routine')}
+className={`px-4 py-2 rounded-md transition-all flex items-center gap-2 ${activeTab === 'routine' ? 'bg-white text-indigo-700 shadow' : 'text-indigo-200'}`}
+>
+Routine
+{currentRoutine.length > 0 && (
+<span className="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">
+{currentRoutine.filter(d => !d.completed).length}
+</span>
+)}
+</button>
+</div>
+</div>
+</header>
+
+<main className="max-w-4xl mx-auto p-4 md:p-6">
+
+{/* Library Tab */}
+{activeTab === 'library' && (
+<div className="space-y-4">
+{Object.entries(DRILL_LIBRARY).map(([category, drills]) => (
+<div key={category} className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+<button
+onClick={() => toggleCategory(category)}
+className="w-full flex items-center justify-between p-4 hover:bg-slate-50 transition-colors"
+>
+<h3 className="font-bold text-lg text-slate-800">{category}</h3>
+{expandedCats.includes(category) ? <ChevronDown /> : <ChevronRight />}
+</button>
+
+{expandedCats.includes(category) && (
+<div className="p-4 pt-0 grid gap-3">
+{drills.map(drill => (
+<div key={drill.id} className="flex items-center justify-between p-3 bg-slate-50 rounded-lg border border-slate-100 group">
+<div className="flex-1">
+<h4 className="font-semibold text-slate-700">{drill.name}</h4>
+<p className="text-sm text-slate-500">{drill.description}</p>
+{drill.focus && (
+<span className="inline-block mt-1 text-[10px] uppercase tracking-wider font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">
+Focus: {drill.focus}
+</span>
+)}
+</div>
+<button
+onClick={() => addToRoutine(drill)}
+className="ml-4 p-2 bg-indigo-100 text-indigo-700 rounded-full hover:bg-indigo-700 hover:text-white transition-all"
+title="Add to Routine"
+>
+<Plus className="w-5 h-5" />
+</button>
+</div>
+))}
+</div>
+)}
+</div>
+))}
+</div>
+)}
+
+{/* Routine Tab */}
+{activeTab === 'routine' && (
+<div className="space-y-6">
+<div className="flex items-center justify-between bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+<div>
+<h2 className="text-xl font-bold flex items-center gap-2">
+<ClipboardList className="text-indigo-600" />
+Your Daily Session
+</h2>
+<p className="text-slate-500 text-sm">
+{currentRoutine.length === 0 ? "No drills added yet." : `${currentRoutine.filter(d => d.completed).length} / ${currentRoutine.length} completed`}
+</p>
+</div>
+{timeLeft > 0 && (
+<div className="bg-orange-100 text-orange-800 px-4 py-2 rounded-lg font-mono text-xl font-bold border border-orange-200 animate-pulse">
+00:{timeLeft < 10 ? `0${timeLeft}` : timeLeft}
+</div>
+)}
+</div>
+
+<div className="space-y-3">
+{currentRoutine.map((drill) => (
+<div
+key={drill.instanceId}
+className={`flex items-center justify-between p-4 rounded-xl border transition-all ${
+drill.completed
+? 'bg-slate-100 border-slate-200 opacity-60'
+: 'bg-white border-slate-200 shadow-sm'
+}`}
+>
+<div className="flex items-center gap-4">
+<button
+onClick={() => toggleComplete(drill.instanceId)}
+className={`p-1 rounded-full transition-colors ${drill.completed ? 'text-green-600' : 'text-slate-300 hover:text-indigo-500'}`}
+>
+<CheckCircle className="w-8 h-8" />
+</button>
+<div>
+<h4 className={`font-bold ${drill.completed ? 'line-through text-slate-500' : 'text-slate-800'}`}>
+{drill.name}
+</h4>
+<p className="text-xs text-slate-500">{drill.description}</p>
+</div>
+</div>
+
+<div className="flex items-center gap-2">
+{drill.duration && !drill.completed && (
+<button
+onClick={() => startTimer(drill.duration)}
+className="p-2 text-orange-600 hover:bg-orange-50 rounded-lg transition-colors"
+title="Start Timer"
+>
+<Clock className="w-5 h-5" />
+</button>
+)}
+<button
+onClick={() => removeFromRoutine(drill.instanceId)}
+className="p-2 text-slate-400 hover:text-red-600 rounded-lg transition-colors"
+>
+<Trash2 className="w-5 h-5" />
+</button>
+</div>
+</div>
+))}
+
+{currentRoutine.length === 0 && (
+<div className="text-center py-20 border-2 border-dashed border-slate-200 rounded-2xl">
+<p className="text-slate-400">Your routine is empty. Switch to the Library to add some drills!</p>
+<button
+onClick={() => setActiveTab('library')}
+className="mt-4 px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
+>
+Go to Library
+</button>
+</div>
+)}
+</div>
+
+{currentRoutine.length > 0 && (
+<button
+onClick={() => setCurrentRoutine([])}
+className="w-full py-3 text-red-600 font-semibold border-2 border-red-100 rounded-xl hover:bg-red-50 transition-colors"
+>
+Clear Routine
+</button>
+)}
+</div>
+)}
+
+</main>
+
+{/* Footer / Quick Info */}
+<footer className="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 p-4 flex justify-around items-center md:hidden">
+<button onClick={() => setActiveTab('library')} className={`flex flex-col items-center gap-1 ${activeTab === 'library' ? 'text-indigo-600' : 'text-slate-400'}`}>
+<Settings className="w-6 h-6" />
+<span className="text-[10px] font-medium">Library</span>
+</button>
+<button onClick={() => setActiveTab('routine')} className={`flex flex-col items-center gap-1 ${activeTab === 'routine' ? 'text-indigo-600' : 'text-slate-400'}`}>
+<ClipboardList className="w-6 h-6" />
+<span className="text-[10px] font-medium">Session</span>
+</button>
+</footer>
+</div>
+);
+};
+
+export default App;
